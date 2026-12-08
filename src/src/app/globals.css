@@ -807,3 +807,12 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .tab-indicator i { display: block; height: 100%; border-radius: 14px; background: var(--gold); box-shadow: 0 4px 12px #d6a34f55; animation: stretch .45s ease-out; }
 @keyframes stretch { 0% { transform: scaleX(1.35) scaleY(.85); } 60% { transform: scaleX(.92) scaleY(1.05); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tab-indicator { transition: none; } .scale-beam, .scale-pan, .runner, .jar-fill { transition: none; } }
+
+/* Chocolat du midi : un compteur par rythme (1 ou 2 par jour et par personne). */
+.stock-scenarios { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.stock-scenario { background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 8px; min-width: 0; }
+.stock-scenario.alert { border-color: #c07a22; }
+.stock-scenario.out { border-color: var(--red); }
+.stock-scenario > span { display: block; font-size: 10.5px; font-weight: 700; color: var(--brown); }
+.stock-card .stock-scenario .stock-number { font-size: 22px; margin: 6px 0 2px; grid-column: auto; grid-row: auto; }
+.stock-card .stock-scenario .stock-estimate { margin-top: 6px; }

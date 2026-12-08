@@ -11,9 +11,32 @@ import SaveButton, { flashDone } from "./SaveButton";
 
 const RATES = {
   coffee: ["2 par personne", "Du lundi au vendredi"],
-  lunch: ["1 par personne", "Du lundi au jeudi"],
+  lunch: ["1 ou 2 par personne", "Du lundi au jeudi"],
   friday: ["1 par personne", "Chaque vendredi"]
 };
+const shortFr = (date) => date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+const amount = (value) => value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+
+// Deux compteurs côte à côte : stock restant et date de fin selon le rythme de consommation.
+function ScenarioCounters({ scenarios }) {
+  return (
+    <div className="stock-scenarios">
+      {scenarios.map((scenario) => (
+        <div className={"stock-scenario" + (scenario.value <= 0 ? " out" : scenario.low ? " alert" : "")} key={scenario.perPerson}>
+          <span>Si {scenario.perPerson} par jour</span>
+          <b className={"stock-number " + (scenario.value <= 0 ? "negative" : scenario.low ? "low" : "positive")}>{amount(scenario.value)}</b>
+          <small>{scenario.value <= 0 ? "rupture" : scenario.low ? "restantes · à racheter" : "restantes"}</small>
+          {scenario.depletion && <p className="stock-estimate">
+            {scenario.depletion.date
+              ? <>Fin : <strong>{shortFr(scenario.depletion.date)}</strong><br />{scenario.depletion.consumptionDays} jour{scenario.depletion.consumptionDays > 1 ? "s" : ""} de conso.</>
+              : <strong>Rupture théorique déjà atteinte</strong>}
+          </p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const alertRule = (kind) => kind === "friday"
   ? "moins de " + STOCK_KINDS.friday.alertDays + " vendredis"
   : "moins de " + STOCK_KINDS[kind].alertDays + " jours";
@@ -99,6 +122,10 @@ export default function StocksTab({ data, stocks, busy, mutate, push }) {
                   ? <CoffeeJar value={stock.value} capacity={STOCK_KINDS.coffee.restockDays * dailyStockRate("coffee", peopleCount)} />
                   : <ChocolateBar days={stock.value === null ? 0 : stock.depletion?.consumptionDays ?? 0} squares={STOCK_KINDS[stock.kind].restockDays} />}
               </div>
+              {stock.value !== null && stock.scenarios.length > 0 ? <>
+                <ScenarioCounters scenarios={stock.scenarios} />
+                <p>Par personne · {RATES[stock.kind][1].toLowerCase()} · l'alerte suit le rythme de {stock.perPerson} par jour</p>
+              </> : <>
               {stock.value === null ? <b className="stock-number">—</b> : <b className={"stock-number " + (stock.value <= 0 ? "negative" : stock.low ? "low" : "positive")}>{stock.value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</b>}
               <small>{stock.value === null ? "En attente du premier relevé" : stock.low ? "unités restantes · à racheter" : "unités estimées restantes"}</small>
               <p>{RATES[stock.kind][0]} · {RATES[stock.kind][1]}</p>
@@ -111,6 +138,7 @@ export default function StocksTab({ data, stocks, busy, mutate, push }) {
                     : <strong>Rupture théorique déjà atteinte</strong>}
                 </p>
               )}
+              </>}
             </div>
           ))}
         </div>
