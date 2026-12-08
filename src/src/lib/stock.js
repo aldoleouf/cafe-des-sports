@@ -1,6 +1,6 @@
 // Calculs de stock partagés entre l'application et le serveur (alertes).
-// Café : 2 par personne du lundi au vendredi ; chocolat du midi : 1 par personne
-// du lundi au jeudi ; chocolat du vendredi : 1 par personne le vendredi.
+// Café : 2 par personne du lundi au vendredi ; chocolat du midi : 2 par personne
+// du lundi au jeudi (1 par personne affiché en second compteur) ; chocolat du vendredi : 1 par personne le vendredi.
 // Rien n'est consommé les jours fériés ni pendant les pauses (vacances du groupe).
 
 export const STOCK_KINDS = {
@@ -8,8 +8,8 @@ export const STOCK_KINDS = {
   // restockDays : jours de consommation qu'un achat conseillé doit couvrir (environ 4 semaines).
   coffee: { label: "Café", icon: "☕", perPerson: 2, alertDays: 6, restockDays: 20, unit: "café" },
   // scenarios : rythmes affichés côte à côte dans l'onglet Stocks (chocolats par jour et par personne) ;
-  // l'alerte et les conseils d'achat restent calculés sur perPerson.
-  lunch: { label: "Chocolat du midi", icon: "🍫", perPerson: 1, scenarios: [1, 2], alertDays: 6, restockDays: 16, unit: "chocolat" },
+  // l'alerte, les notifications et les conseils d'achat sont calculés sur perPerson.
+  lunch: { label: "Chocolat du midi", icon: "🍫", perPerson: 2, scenarios: [1, 2], alertDays: 6, restockDays: 16, unit: "chocolat" },
   friday: { label: "Chocolat du vendredi", icon: "🍫", perPerson: 1, alertDays: 2, restockDays: 4, unit: "chocolat" } // 2 vendredis
 };
 
