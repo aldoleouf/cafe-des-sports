@@ -7,7 +7,9 @@ export const STOCK_KINDS = {
   // alertDays : alerte quand il reste moins de ce nombre de jours de consommation.
   // restockDays : jours de consommation qu'un achat conseillé doit couvrir (environ 4 semaines).
   coffee: { label: "Café", icon: "☕", perPerson: 2, alertDays: 6, restockDays: 20, unit: "café" },
-  lunch: { label: "Chocolat du midi", icon: "🍫", perPerson: 1, alertDays: 6, restockDays: 16, unit: "chocolat" },
+  // scenarios : rythmes affichés côte à côte dans l'onglet Stocks (chocolats par jour et par personne) ;
+  // l'alerte et les conseils d'achat restent calculés sur perPerson.
+  lunch: { label: "Chocolat du midi", icon: "🍫", perPerson: 1, scenarios: [1, 2], alertDays: 6, restockDays: 16, unit: "chocolat" },
   friday: { label: "Chocolat du vendredi", icon: "🍫", perPerson: 1, alertDays: 2, restockDays: 4, unit: "chocolat" } // 2 vendredis
 };
 
@@ -83,7 +85,7 @@ export function upcomingHolidays(count = 3, today = localDateKey()) {
     .map(([key, name]) => ({ date: key, name }));
 }
 
-export const dailyStockRate = (kind, peopleCount) => peopleCount * (STOCK_KINDS[kind]?.perPerson || 1);
+export const dailyStockRate = (kind, peopleCount, perPerson = STOCK_KINDS[kind]?.perPerson || 1) => peopleCount * perPerson;
 
 export function countStockDaysAfter(start, end, kind, pauses) {
   if (!start || !end || start >= end) return 0;
@@ -99,7 +101,7 @@ export function countStockDaysAfter(start, end, kind, pauses) {
 }
 
 // Stock restant estimé à la fin de la journée `today` (AAAA-MM-JJ).
-export function estimatedStock(snapshot, transactions, kind, peopleCount, today = localDateKey(), pauses = []) {
+export function estimatedStock(snapshot, transactions, kind, peopleCount, today = localDateKey(), pauses = [], perPerson) {
   if (!snapshot) return null;
   const days = countStockDaysAfter(snapshot.date, today, kind, pauses);
   const cutoff = new Date(snapshot.recordedAt || (snapshot.date + "T23:59:59.999")).getTime();
@@ -107,13 +109,13 @@ export function estimatedStock(snapshot, transactions, kind, peopleCount, today 
     const time = new Date(transaction.date || 0).getTime();
     return time > cutoff ? sum + Math.max(0, Number(transaction.stockAdded?.[kind]) || 0) : sum;
   }, 0);
-  return Number(snapshot[kind] || 0) + added - days * dailyStockRate(kind, peopleCount);
+  return Number(snapshot[kind] || 0) + added - days * dailyStockRate(kind, peopleCount, perPerson);
 }
 
-export function estimateStockDepletion(stock, kind, peopleCount, today = localDateKey(), pauses = []) {
+export function estimateStockDepletion(stock, kind, peopleCount, today = localDateKey(), pauses = [], perPerson) {
   if (stock === null || !Number.isFinite(Number(stock)) || peopleCount <= 0) return null;
   if (stock <= 0) return { date: null, consumptionDays: 0 };
-  const dailyRate = dailyStockRate(kind, peopleCount);
+  const dailyRate = dailyStockRate(kind, peopleCount, perPerson);
   const cursor = noonOf(today);
   let remaining = Number(stock);
   let consumptionDays = 0;
@@ -138,8 +140,17 @@ export function stockOverview(state, today = localDateKey()) {
   const peopleCount = Array.isArray(state?.people) ? state.people.length : 0;
   return Object.keys(STOCK_KINDS).map((kind) => {
     const value = estimatedStock(snapshot, state?.transactions, kind, peopleCount, today, state?.pauses);
+    // Un compteur par rythme de consommation possible (chocolat du midi : 1 ou 2 par jour et par personne).
+    const scenarios = (STOCK_KINDS[kind].scenarios || []).map((perPerson) => {
+      const scenarioValue = estimatedStock(snapshot, state?.transactions, kind, peopleCount, today, state?.pauses, perPerson);
+      return {
+        perPerson, value: scenarioValue,
+        low: peopleCount > 0 && scenarioValue !== null && scenarioValue < STOCK_KINDS[kind].alertDays * dailyStockRate(kind, peopleCount, perPerson),
+        depletion: estimateStockDepletion(scenarioValue, kind, peopleCount, today, state?.pauses, perPerson)
+      };
+    });
     return {
-      kind, ...STOCK_KINDS[kind], value,
+      kind, ...STOCK_KINDS[kind], value, scenarios,
       low: peopleCount > 0 && isLowStock(value, kind, peopleCount),
       depletion: estimateStockDepletion(value, kind, peopleCount, today, state?.pauses)
     };
